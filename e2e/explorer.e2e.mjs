@@ -32,6 +32,16 @@ try {
   assert.doesNotMatch(shown, /@@QTE|"testsuites"/, "markers and the raw JSON report stay out of the output");
   await page.screenshot({ path: `${shots}/03-output-with-slog2.png` });
 
+  const failed = explorer.locator(".monaco-list-row", { hasText: "HeaterStaysOnInsideBand" });
+  await failed.click();
+  await page.getByText("slog2 lines of this test").first().waitFor({ timeout: 30_000 });
+  const failure = (await page.locator(".peekview-widget").first().innerText()).replaceAll("\u00a0", " ");
+  assert.match(failure, /Which is: 0/, "the failure message of GoogleTest is shown at the test");
+  assert.match(failure, /reading 20000 above limit 19000: heater off/, "the slog2 lines of the failed test are shown with it");
+  assert.doesNotMatch(failure, /reading 21500/, "lines of other tests are not mixed in");
+  await page.screenshot({ path: `${shots}/03b-failure-with-slog2.png` });
+  await page.keyboard.press("Escape");
+
   const hung = explorer.locator(".monaco-list-row", { hasText: "DISABLED_WaitsForAServerThatNeverReplies" });
   await hung.hover();
   await hung.locator('.action-label[aria-label^="Run Test"]').click();

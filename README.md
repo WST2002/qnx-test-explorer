@@ -2,7 +2,7 @@
 
 Run the GoogleTest suites of a QNX 8.0 project **on the target**, from the VS Code Test Explorer. Each test shows the slog2 lines it wrote, and a hung test shows what every one of its threads was blocked on.
 
-![A hung test in VS Code: the message says thread 1 is SEND-blocked and which process it was sending to](media/hung-test.png)
+![A failed test in VS Code, at its line, with the GoogleTest message and the two slog2 lines this test wrote on the QNX target](media/failure-with-slog2.png)
 
 ## The problem
 
@@ -26,6 +26,8 @@ Open a project that has a `qnx-tests.json` file, open the Testing view, and:
 - **A failure is shown at its line**, with the GoogleTest message.
 - **Each test carries its own slog2 lines.** Because every test runs in its own process, its slog2 buffer set holds only what that test logged. The lines are read on the target with `slog2info` and shown with the result, with severity, buffer set and buffer name.
 - **A hung test is explained before it is killed.** After the timeout the extension asks the QNX process manager for the state of every thread of the test process: `SEND`, `REPLY`, `RECEIVE`, `MUTEX`, what it is blocked on and the last kernel call. That goes into the test's error message.
+
+![A hung test in VS Code: the message says thread 1 is SEND-blocked and which process it was sending to](media/hung-test.png)
 
 ![Run All from the Test Explorer: four tests pass, one fails, on a QNX 8.0 target](media/run-all.png)
 
