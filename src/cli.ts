@@ -1,4 +1,4 @@
-import { dirname, resolve } from "node:path";
+import { dirname, relative, resolve } from "node:path";
 import { CONFIG_FILE, loadConfig } from "./core/config.js";
 import { describeRun, summarise } from "./core/report.js";
 import { RunOutcome, TargetRunner } from "./runner.js";
@@ -40,7 +40,8 @@ async function main(args: string[]): Promise<number> {
         }
         const run = await runner.runTest(binary, test.id);
         outcomes.push(run.outcome);
-        console.log(describeRun(test.id, run));
+        const failures = run.failures.map((f) => (f.file === undefined ? f : { ...f, file: relative(process.cwd(), f.file) }));
+        console.log(describeRun(test.id, { ...run, failures }));
       }
     }
   }

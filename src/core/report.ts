@@ -36,7 +36,7 @@ export function describeRun(testId: string, run: TestRun): string {
 export function summarise(outcomes: RunOutcome[]): { text: string; ok: boolean } {
   const count = (outcome: RunOutcome): number => outcomes.filter((o) => o === outcome).length;
   const text =
-    `${outcomes.length} tests: ${count("passed")} passed, ${count("failed")} failed, ` +
+    `${outcomes.length} ${outcomes.length === 1 ? "test" : "tests"}: ${count("passed")} passed, ${count("failed")} failed, ` +
     `${count("timedOut")} hung, ${count("crashed")} crashed, ${count("skipped")} skipped`;
   return { text, ok: count("failed") + count("timedOut") + count("crashed") === 0 };
 }

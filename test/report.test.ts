@@ -53,6 +53,7 @@ describe("summarise", () => {
       text: "5 tests: 2 passed, 1 failed, 1 hung, 0 crashed, 1 skipped",
       ok: false
     });
+    expect(summarise(["timedOut"]).text).toBe("1 test: 0 passed, 0 failed, 1 hung, 0 crashed, 0 skipped");
     expect(summarise(["passed", "skipped"])).toEqual({ text: "2 tests: 1 passed, 0 failed, 0 hung, 0 crashed, 1 skipped", ok: true });
   });
 });

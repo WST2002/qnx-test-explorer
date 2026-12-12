@@ -37,7 +37,7 @@ PASS  ThermostatTest.HeaterTurnsOnBelowLowLimit (0 ms)
   slog2 lines of this test:
     13:20:10.894 thermostat/control INFO     reading 18500 below low limit 19000: heater on
 FAIL  ThermostatTest.HeaterStaysOnInsideBand (0 ms)
-  sample/test/thermostat_test.cpp:32
+  test/thermostat_test.cpp:32
     Expected equality of these values:
       1
       thermostat_update(&thermostat, 20000)
@@ -164,12 +164,6 @@ QNX 8.0 target (SSH)
    slog2info -S -l /dev/shmem/slogger2/<set>.<pid>       → log lines of that test
    pidin -p <pid> -F ...   then kill                     → only when the test hangs
 ```
-
-## Limits
-
-- Tests run one after another, one process each, so a suite with shared, expensive `SetUpTestSuite` work runs that work once per test.
-- Login is by SSH key; password login is not supported.
-- On Windows the extension runs inside WSL, because the build and the copy use the Linux SDP tools.
 
 ## License
 
