@@ -46,14 +46,23 @@ export class TargetRunner {
     }
   }
 
-  /** Copies the test binaries and their shared libraries to the target. */
+  /**
+   * Copies the test binaries and their shared libraries to the target. Files land in a
+   * staging folder first and are then renamed into place, because QNX refuses to
+   * overwrite a program that is still loaded ("Resource busy").
+   */
   async deploy(): Promise<void> {
     const { remoteDir, binaries, libraries } = this.config;
-    await this.targetShell(`mkdir -p ${quote(`${remoteDir}/lib`)}`, "create the remote folder");
-    await this.copy(binaries.map(quote).join(" "), remoteDir);
+    const staging = `${remoteDir}/.incoming`;
+    await this.targetShell(`rm -rf ${quote(staging)} && mkdir -p ${quote(`${staging}/lib`)} ${quote(`${remoteDir}/lib`)}`, "create the remote folder");
+    await this.copy(binaries.map(quote).join(" "), staging);
     if (libraries.length > 0) {
-      await this.copy(libraries.map((library) => `"${library}"`).join(" "), `${remoteDir}/lib`);
+      await this.copy(libraries.map((library) => `"${library}"`).join(" "), `${staging}/lib`);
     }
+    await this.targetShell(
+      `cd ${quote(staging)} && for f in lib/*; do [ -e "$f" ] && mv -f "$f" ../lib/; done; for f in *; do [ -f "$f" ] && mv -f "$f" ../; done; cd .. && rm -rf .incoming`,
+      "move the new files into place"
+    );
   }
 
   /** Asks a deployed test binary on the target for its suites and tests. */

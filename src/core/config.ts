@@ -1,3 +1,5 @@
+import { readFileSync } from "node:fs";
+
 export interface TargetConfig {
   host: string;
   port: number;
@@ -52,6 +54,16 @@ export function parseConfig(text: string): Config {
     remoteDir,
     timeoutSeconds: raw.timeoutSeconds ?? 30
   };
+}
+
+export function loadConfig(path: string): Config {
+  let text: string;
+  try {
+    text = readFileSync(path, "utf8");
+  } catch {
+    throw new Error(`No config at ${path}: create a ${CONFIG_FILE} there or pass its path with --config`);
+  }
+  return parseConfig(text);
 }
 
 function readJson(text: string): RawConfig {

@@ -5,14 +5,20 @@
   "version": "0.1.0",
   "publisher": "wst2002",
   "license": "MIT",
-  "engines": { "vscode": "^1.90.0" },
-  "categories": ["Testing"],
+  "engines": {
+    "vscode": "^1.90.0"
+  },
+  "categories": [
+    "Testing"
+  ],
   "main": "./dist/extension.js",
-  "activationEvents": ["workspaceContains:**/qnx-tests.json"],
+  "activationEvents": [
+    "workspaceContains:**/qnx-tests.json"
+  ],
   "scripts": {
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
-    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js"
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js && esbuild src/cli.ts --bundle --platform=node --format=cjs --banner:js=\"#!/usr/bin/env node\" --outfile=dist/cli.js"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
@@ -20,5 +26,8 @@
     "esbuild": "^0.25.0",
     "typescript": "^5.6.0",
     "vitest": "^3.0.0"
+  },
+  "bin": {
+    "qnx-test": "./dist/cli.js"
   }
 }

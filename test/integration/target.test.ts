@@ -1,7 +1,6 @@
-import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { beforeAll, describe, expect, it } from "vitest";
-import { parseConfig } from "../../src/core/config.js";
+import { loadConfig } from "../../src/core/config.js";
 import { TargetRunner } from "../../src/runner.js";
 
 // Runs against a real QNX 8.0 target (scripts/run-target.sh). Set QTE_TARGET=1 to enable.
@@ -12,7 +11,7 @@ describe.skipIf(process.env.QTE_TARGET !== "1")("TargetRunner on a QNX 8.0 targe
   let runner: TargetRunner;
 
   beforeAll(async () => {
-    runner = new TargetRunner(parseConfig(readFileSync(resolve(sampleDir, "qnx-tests.json"), "utf8")), sampleDir);
+    runner = new TargetRunner(loadConfig(resolve(sampleDir, "qnx-tests.json")), sampleDir);
     await runner.build(() => {});
     await runner.deploy();
   }, 120_000);
