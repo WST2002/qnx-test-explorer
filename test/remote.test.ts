@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildRunCommand, createTestOutputFilter, parseRunOutput, readPid } from "../src/core/remote.js";
+import { buildInstallCommand, buildRunCommand, createTestOutputFilter, parseRunOutput, readPid } from "../src/core/remote.js";
 
 describe("buildRunCommand", () => {
   const command = buildRunCommand({ remoteDir: "/data/qte/app", binary: "thermostat_test", filter: "ThermostatTest.HeaterStaysOnInsideBand" });
@@ -17,6 +17,15 @@ describe("buildRunCommand", () => {
   it("quotes a filter that has shell characters in it", () => {
     const risky = buildRunCommand({ remoteDir: "/data/qte/app", binary: "t", filter: "A.B'; rm -rf /; '" });
     expect(risky).toContain(`--gtest_filter='A.B'\\''; rm -rf /; '\\'''`);
+  });
+});
+
+describe("buildInstallCommand", () => {
+  it("moves the staged libraries and programs into place and stops at the first move that fails", () => {
+    const command = buildInstallCommand("/data/qte/app/.incoming");
+    expect(command).toContain("cd '/data/qte/app/.incoming'");
+    expect(command.match(/mv -f "\$f" \S+ \|\| exit 1/g)).toEqual(['mv -f "$f" ../lib/ || exit 1', 'mv -f "$f" ../ || exit 1']);
+    expect(command.endsWith("&& cd .. && rm -rf .incoming")).toBe(true);
   });
 });
 

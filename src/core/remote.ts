@@ -40,6 +40,19 @@ export function buildRunCommand(request: RunRequest): string {
   ].join("\n");
 }
 
+/**
+ * Moves freshly copied files from the staging folder into the remote folder. A rename works
+ * while the old program is still loaded, where an overwrite is refused by QNX.
+ */
+export function buildInstallCommand(staging: string): string {
+  return (
+    `cd ${quote(staging)}` +
+    ` && for f in lib/*; do [ -e "$f" ] || continue; mv -f "$f" ../lib/ || exit 1; done` +
+    ` && for f in *; do [ -f "$f" ] || continue; mv -f "$f" ../ || exit 1; done` +
+    ` && cd .. && rm -rf .incoming`
+  );
+}
+
 export function readPid(partialOutput: string): number | undefined {
   const match = /^@@QTE:pid:(\d+)$/m.exec(partialOutput);
   return match === null ? undefined : Number(match[1]);
