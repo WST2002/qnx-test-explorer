@@ -4,7 +4,7 @@ import { Config } from "./core/config.js";
 import { ListedSuite, parseGtestList } from "./core/gtestList.js";
 import { Failure, parseGtestResult } from "./core/gtestResult.js";
 import { PIDIN_FORMAT, ThreadState, parseThreads } from "./core/pidin.js";
-import { buildRunCommand, createTestOutputFilter, parseRunOutput, quote, readPid } from "./core/remote.js";
+import { buildInstallCommand, buildRunCommand, createTestOutputFilter, parseRunOutput, quote, readPid } from "./core/remote.js";
 import { Slog2Line, parseSlog2 } from "./core/slog2.js";
 
 export type RunOutcome = "passed" | "failed" | "skipped" | "timedOut" | "crashed";
@@ -15,11 +15,8 @@ export interface TestRun {
   failures: Failure[];
   /** slog2 lines the test process wrote on the target. */
   logs: Slog2Line[];
-  /** GoogleTest console output of the test process. */
-  output: string;
   /** Thread states taken on the target just before a hung test was killed. */
   threads: ThreadState[];
-  exitCode?: number;
 }
 
 interface ShellResult {
@@ -28,6 +25,8 @@ interface ShellResult {
 }
 
 type OutputListener = (chunk: string) => void;
+
+const BUILD_ERROR_LINES = 20;
 
 export class TargetRunner {
   constructor(
@@ -42,7 +41,8 @@ export class TargetRunner {
     }
     const result = await this.hostShell(this.config.build, onOutput);
     if (result.code !== 0) {
-      throw new Error(`Build failed with exit code ${result.code}: fix the errors of "${this.config.build}" shown above`);
+      const lastLines = result.output.trim().split("\n").slice(-BUILD_ERROR_LINES).join("\n");
+      throw new Error(`Build failed with exit code ${result.code}: fix the errors of "${this.config.build}"\n${lastLines}`);
     }
   }
 
@@ -59,10 +59,7 @@ export class TargetRunner {
     if (libraries.length > 0) {
       await this.copy(libraries.map((library) => `"${library}"`).join(" "), `${staging}/lib`);
     }
-    await this.targetShell(
-      `cd ${quote(staging)} && for f in lib/*; do [ -e "$f" ] && mv -f "$f" ../lib/; done; for f in *; do [ -f "$f" ] && mv -f "$f" ../; done; cd .. && rm -rf .incoming`,
-      "move the new files into place"
-    );
+    await this.targetShell(buildInstallCommand(staging), "move the new files into place");
   }
 
   /** Asks a deployed test binary on the target for its suites and tests. */
@@ -84,17 +81,13 @@ export class TargetRunner {
   async runTest(binary: string, testId: string, onOutput: OutputListener = () => {}): Promise<TestRun> {
     const command = buildRunCommand({ remoteDir: this.config.remoteDir, binary: basename(binary), filter: testId });
     const started = Date.now();
-    let threads: ThreadState[] = [];
-    let timedOut = false;
+    let snapshot: Promise<ThreadState[]> | undefined;
     let seen = "";
 
     const timer = setTimeout(() => {
-      timedOut = true;
       const pid = readPid(seen);
       if (pid !== undefined) {
-        void this.snapshotAndKill(pid).then((snapshot) => {
-          threads = snapshot;
-        });
+        snapshot = this.snapshotAndKill(pid);
       }
     }, this.config.timeoutSeconds * 1000);
 
@@ -107,16 +100,20 @@ export class TargetRunner {
       }
     });
     clearTimeout(timer);
+    if (readPid(seen) === undefined) {
+      throw new Error(
+        `Could not run ${testId} on ${this.destination()} port ${this.config.target.port}: ` +
+          `check that the target is running and reachable over SSH. Output: ${result.output.trim()}`
+      );
+    }
 
     const run = parseRunOutput(result.output);
     const base = {
       durationMs: Date.now() - started,
       logs: parseSlog2(run.slog2),
-      output: run.testOutput,
-      threads,
-      ...(run.exitCode === undefined ? {} : { exitCode: run.exitCode })
+      threads: snapshot === undefined ? [] : await snapshot
     };
-    if (timedOut) {
+    if (snapshot !== undefined) {
       return { ...base, outcome: "timedOut", failures: [{ message: `No result after ${this.config.timeoutSeconds} s: the test process was killed` }] };
     }
     const reported = run.resultJson === "" ? undefined : parseGtestResult(run.resultJson).get(testId);

@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { describeRun, summarise } from "../src/core/report.js";
 import { TestRun } from "../src/runner.js";
 
-const base: TestRun = { outcome: "passed", durationMs: 3, failures: [], logs: [], output: "", threads: [] };
+const base: TestRun = { outcome: "passed", durationMs: 3, failures: [], logs: [], threads: [] };
 const log = { time: "Dec 12 13:14:56.827", bufferSet: "thermostat", pid: 7, buffer: "control", code: 2, severity: "INFO", text: "heater off" };
 
 describe("describeRun", () => {
