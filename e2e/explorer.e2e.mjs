@@ -1,0 +1,36 @@
+// End-to-end check in a real VS Code against a real QNX 8.0 target (scripts/run-target.sh).
+// Run with: xvfb-run -a -s "-screen 0 1920x1080x24" node e2e/explorer.e2e.mjs
+import assert from "node:assert/strict";
+import { mkdirSync } from "node:fs";
+import { command, launch, openTestExplorer } from "./vscode.mjs";
+
+const shots = "e2e/screenshots";
+mkdirSync(shots, { recursive: true });
+
+const { app, page } = await launch();
+try {
+  const explorer = await openTestExplorer(page);
+  await explorer.getByText("ThermostatServerTest").waitFor({ timeout: 30_000 });
+  await page.screenshot({ path: `${shots}/01-tests-found.png` });
+
+  for (const name of ["HeaterTurnsOnBelowLowLimit", "HeaterStaysOnInsideBand", "RejectsAnUnknownMessageType", "DISABLED_WaitsForAServerThatNeverReplies"]) {
+    await explorer.getByText(name).waitFor({ timeout: 30_000 });
+  }
+
+  await command(page, "Test: Run All Tests");
+  const summary = page.locator(".result-summary-container");
+  await summary.getByText("4/5").waitFor({ timeout: 120_000 });
+  await page.screenshot({ path: `${shots}/02-run-all.png` });
+  assert.match(await summary.innerText(), /4\/5/, "four of the five enabled tests pass, the disabled hang test is left out");
+
+  await command(page, "Test: Show Output");
+  await page.getByText("reading 20000 above limit 19000: heater off").first().waitFor({ timeout: 30_000 });
+  await page.screenshot({ path: `${shots}/03-output-with-slog2.png` });
+
+  console.log("e2e passed: tests found, run from the Test Explorer, slog2 lines shown");
+} catch (error) {
+  await page.screenshot({ path: `${shots}/failure.png` });
+  throw error;
+} finally {
+  await app.close();
+}

@@ -1,4 +1,4 @@
-import { dirname } from "node:path";
+import { basename, dirname } from "node:path";
 import * as vscode from "vscode";
 import { CONFIG_FILE, loadConfig } from "./core/config.js";
 import { describeThread } from "./core/pidin.js";
@@ -34,37 +34,51 @@ export function activate(context: vscode.ExtensionContext): void {
 
 export function deactivate(): void {}
 
-/** Builds each project, copies it to its target and fills the tree with the tests found there. */
+/**
+ * Builds each project, copies it to its target and fills the tree with the tests found
+ * there. A single project shows its suites at the top level; several projects get one
+ * node each.
+ */
 async function discover(controller: vscode.TestController): Promise<void> {
   const configs = await vscode.workspace.findFiles(`**/${CONFIG_FILE}`, "**/node_modules/**");
-  const roots: vscode.TestItem[] = [];
+  const top: vscode.TestItem[] = [];
   for (const configUri of configs) {
-    const projectDir = dirname(configUri.fsPath);
-    const root = controller.createTestItem(configUri.toString(), vscode.workspace.asRelativePath(projectDir), configUri);
-    roots.push(root);
+    const projectNode = (): vscode.TestItem =>
+      controller.createTestItem(configUri.toString(), basename(dirname(configUri.fsPath)), configUri);
     try {
-      await fillProject(controller, root, configUri.fsPath);
+      const items = await projectItems(controller, configUri);
+      if (configs.length === 1) {
+        top.push(...items);
+      } else {
+        const node = projectNode();
+        node.children.replace(items);
+        top.push(node);
+      }
     } catch (error) {
-      root.error = (error as Error).message;
+      const node = projectNode();
+      node.error = (error as Error).message;
+      top.push(node);
     }
   }
-  controller.items.replace(roots);
+  controller.items.replace(top);
 }
 
-async function fillProject(controller: vscode.TestController, root: vscode.TestItem, configPath: string): Promise<void> {
-  const config = loadConfig(configPath);
-  const runner = new TargetRunner(config, dirname(configPath));
+/** The suites of a project, grouped by test binary when it has more than one. */
+async function projectItems(controller: vscode.TestController, configUri: vscode.Uri): Promise<vscode.TestItem[]> {
+  const config = loadConfig(configUri.fsPath);
+  const runner = new TargetRunner(config, dirname(configUri.fsPath));
   await runner.build(() => {});
   await runner.deploy();
+  const items: vscode.TestItem[] = [];
   for (const binary of config.binaries) {
-    const binaryItem = controller.createTestItem(`${root.id}|${binary}`, binary);
-    root.children.add(binaryItem);
+    const prefix = `${configUri.toString()}|${binary}`;
+    const suites: vscode.TestItem[] = [];
     for (const suite of await runner.list(binary)) {
-      const suiteItem = controller.createTestItem(`${binaryItem.id}|${suite.name}`, suite.name);
-      binaryItem.children.add(suiteItem);
+      const suiteItem = controller.createTestItem(`${prefix}|${suite.name}`, suite.name);
+      suites.push(suiteItem);
       for (const test of suite.tests) {
         const uri = test.file === undefined ? undefined : vscode.Uri.file(test.file);
-        const item = controller.createTestItem(`${binaryItem.id}|${test.id}`, test.name, uri);
+        const item = controller.createTestItem(`${prefix}|${test.id}`, test.name, uri);
         if (test.line !== undefined) {
           item.range = new vscode.Range(test.line - 1, 0, test.line - 1, 0);
         }
@@ -72,7 +86,15 @@ async function fillProject(controller: vscode.TestController, root: vscode.TestI
         suiteItem.children.add(item);
       }
     }
+    if (config.binaries.length === 1) {
+      items.push(...suites);
+    } else {
+      const binaryItem = controller.createTestItem(prefix, binary);
+      binaryItem.children.replace(suites);
+      items.push(binaryItem);
+    }
   }
+  return items;
 }
 
 function leaves(item: vscode.TestItem, into: vscode.TestItem[]): void {

@@ -3,3 +3,5 @@ dist/
 out/
 *.vsix
 .env*
+e2e/screenshots/failure.png
+.vscode-test/
