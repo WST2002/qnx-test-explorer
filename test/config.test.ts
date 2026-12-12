@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseConfig } from "../src/core/config.js";
+import { loadConfig, parseConfig } from "../src/core/config.js";
 
 const minimal = { target: { host: "127.0.0.1" }, binaries: ["build/thermostat_test"] };
 
@@ -53,5 +53,13 @@ describe("parseConfig", () => {
 
   it("says so when the file is not JSON", () => {
     expect(() => parseConfig("{ target: ")).toThrow(/qnx-tests.json is not valid JSON/);
+  });
+});
+
+describe("loadConfig", () => {
+  it("says where it looked and what to do when the file is missing", () => {
+    expect(() => loadConfig("/no/such/folder/qnx-tests.json")).toThrow(
+      "No config at /no/such/folder/qnx-tests.json: create a qnx-tests.json there or pass its path with --config"
+    );
   });
 });

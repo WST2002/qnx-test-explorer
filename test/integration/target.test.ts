@@ -58,6 +58,14 @@ describe.skipIf(process.env.QTE_TARGET !== "1")("TargetRunner on a QNX 8.0 targe
     expect(run.threads[0].kernelCall).toBe("msg_sendv");
   }, 30_000);
 
+  it("deploys a new build right after a test run, while the old binary may still be busy", async () => {
+    for (let round = 0; round < 3; round += 1) {
+      await runner.runTest(binary, "ThermostatTest.HeaterTurnsOnBelowLowLimit");
+      await runner.deploy();
+    }
+    expect((await runner.runTest(binary, "ThermostatTest.HeaterTurnsOnBelowLowLimit")).outcome).toBe("passed");
+  }, 60_000);
+
   it("streams the GoogleTest output while the test runs", async () => {
     let streamed = "";
     await runner.runTest(binary, "ThermostatTest.HeaterTurnsOnBelowLowLimit", (chunk) => {
