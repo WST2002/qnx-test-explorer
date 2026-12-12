@@ -9,7 +9,6 @@ export interface Failure {
 export interface TestResult {
   outcome: Outcome;
   durationMs: number;
-  startedAt?: number;
   failures: Failure[];
 }
 
@@ -29,7 +28,7 @@ interface RawReport {
 const POSITION = /^(.+):(\d+)\n([\s\S]*)$/;
 
 export function parseGtestResult(text: string): Map<string, TestResult> {
-  const report = JSON.parse(text) as RawReport;
+  const report = readReport(text);
   const results = new Map<string, TestResult>();
   for (const suite of report.testsuites) {
     for (const test of suite.testsuite) {
@@ -39,13 +38,23 @@ export function parseGtestResult(text: string): Map<string, TestResult> {
   return results;
 }
 
+function readReport(text: string): RawReport {
+  try {
+    const raw = JSON.parse(text) as Partial<RawReport>;
+    if (Array.isArray(raw.testsuites)) {
+      return raw as RawReport;
+    }
+  } catch {
+    // reported below with the same message as a wrong shape
+  }
+  throw new Error("The test process left an incomplete GoogleTest result: run the test again");
+}
+
 function toResult(test: RawCase): TestResult {
   const failures = (test.failures ?? []).map((f) => toFailure(f.failure));
-  const startedAt = test.timestamp === undefined ? undefined : Date.parse(test.timestamp);
   return {
     outcome: outcomeOf(test, failures.length),
     durationMs: Math.round(parseFloat(test.time ?? "0") * 1000),
-    ...(startedAt === undefined ? {} : { startedAt }),
     failures
   };
 }

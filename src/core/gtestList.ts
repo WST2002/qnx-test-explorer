@@ -37,6 +37,6 @@ function readListing(text: string): RawListing {
     // reported below with the same message as a wrong shape
   }
   throw new Error(
-    "Not a GoogleTest listing: run the test binary with --gtest_list_tests --gtest_output=json:<file> and pass that file"
+    "The test program did not print a GoogleTest listing: check that it is a GoogleTest program that calls InitGoogleTest()"
   );
 }

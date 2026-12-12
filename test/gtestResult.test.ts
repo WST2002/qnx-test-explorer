@@ -34,7 +34,6 @@ describe("parseGtestResult", () => {
     expect(results.get("QueueTest.StartsEmpty")).toEqual({
       outcome: "passed",
       durationMs: 2,
-      startedAt: Date.parse("2026-12-12T13:05:01Z"),
       failures: []
     });
   });
@@ -66,5 +65,9 @@ describe("parseGtestResult", () => {
       ]
     });
     expect(parseGtestResult(text).get("S.T")?.failures).toEqual([{ message: "unknown file\nC++ exception" }]);
+  });
+
+  it("says so when the result file was cut off", () => {
+    expect(() => parseGtestResult(report.slice(0, 80))).toThrow(/incomplete GoogleTest result/);
   });
 });
