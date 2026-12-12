@@ -1,0 +1,9 @@
+{
+  "target": { "host": "127.0.0.1", "port": 2222, "user": "root", "hostKeyChecking": "off" },
+  "sdpEnv": "~/qnx800/qnxsdp-env.sh",
+  "build": "make",
+  "binaries": ["build/thermostat_test"],
+  "libraries": ["$QNX_TARGET/x86_64/usr/lib/libgtest.so.1.11.0"],
+  "remoteDir": "/data/qte/thermostat",
+  "timeoutSeconds": 5
+}
