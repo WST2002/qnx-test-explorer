@@ -35,15 +35,23 @@ export function parseConfig(text: string): Config {
     throw new Error(`${CONFIG_FILE} has no "binaries": list the GoogleTest programs to run, for example ["build/my_test"]`);
   }
   const remoteDir = raw.remoteDir ?? "/data/qnx-tests";
-  if (!remoteDir.startsWith("/")) {
+  if (typeof remoteDir !== "string" || !remoteDir.startsWith("/")) {
     throw new Error(
       `${CONFIG_FILE} "remoteDir" is not an absolute path: use a writable folder on the target, for example "/data/qnx-tests"`
     );
   }
+  const port = raw.target?.port ?? 22;
+  if (!Number.isInteger(port) || port < 1 || port > 65535) {
+    throw new Error(`${CONFIG_FILE} "target.port" must be a port number: use the SSH port of the target, for example 22`);
+  }
+  const timeoutSeconds = raw.timeoutSeconds ?? 30;
+  if (typeof timeoutSeconds !== "number" || !(timeoutSeconds > 0)) {
+    throw new Error(`${CONFIG_FILE} "timeoutSeconds" must be a number of seconds above 0, for example 30`);
+  }
   return {
     target: {
       host,
-      port: raw.target?.port ?? 22,
+      port,
       user: raw.target?.user ?? "root",
       hostKeyChecking: raw.target?.hostKeyChecking ?? "accept-new"
     },
@@ -52,7 +60,7 @@ export function parseConfig(text: string): Config {
     binaries: raw.binaries,
     libraries: raw.libraries ?? [],
     remoteDir,
-    timeoutSeconds: raw.timeoutSeconds ?? 30
+    timeoutSeconds
   };
 }
 

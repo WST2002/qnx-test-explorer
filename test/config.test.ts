@@ -62,4 +62,11 @@ describe("loadConfig", () => {
       "No config at /no/such/folder/qnx-tests.json: create a qnx-tests.json there or pass its path with --config"
     );
   });
+
+  it("names the setting when a value has the wrong type", () => {
+    const withValue = (extra: object): string => JSON.stringify({ ...minimal, ...extra });
+    expect(() => parseConfig(withValue({ remoteDir: 5 }))).toThrow(/"remoteDir" is not an absolute path/);
+    expect(() => parseConfig(withValue({ timeoutSeconds: "5" }))).toThrow(/"timeoutSeconds" must be a number of seconds above 0/);
+    expect(() => parseConfig(withValue({ target: { host: "127.0.0.1", port: "2222" } }))).toThrow(/"target.port" must be a port number/);
+  });
 });
