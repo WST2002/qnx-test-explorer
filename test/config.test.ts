@@ -1,0 +1,57 @@
+import { describe, expect, it } from "vitest";
+import { parseConfig } from "../src/core/config.js";
+
+const minimal = { target: { host: "127.0.0.1" }, binaries: ["build/thermostat_test"] };
+
+describe("parseConfig", () => {
+  it("fills the defaults a small config leaves out", () => {
+    expect(parseConfig(JSON.stringify(minimal))).toEqual({
+      target: { host: "127.0.0.1", port: 22, user: "root", hostKeyChecking: "accept-new" },
+      binaries: ["build/thermostat_test"],
+      libraries: [],
+      remoteDir: "/data/qnx-tests",
+      timeoutSeconds: 30
+    });
+  });
+
+  it("keeps the values a full config gives", () => {
+    const config = parseConfig(
+      JSON.stringify({
+        target: { host: "10.0.0.5", port: 2222, user: "qnxuser", hostKeyChecking: "off" },
+        sdpEnv: "~/qnx800/qnxsdp-env.sh",
+        build: "make",
+        binaries: ["build/a_test", "build/b_test"],
+        libraries: ["$QNX_TARGET/x86_64/usr/lib/libgtest.so.1.11.0"],
+        remoteDir: "/data/qte/thermostat",
+        timeoutSeconds: 5
+      })
+    );
+    expect(config.target).toEqual({ host: "10.0.0.5", port: 2222, user: "qnxuser", hostKeyChecking: "off" });
+    expect(config.sdpEnv).toBe("~/qnx800/qnxsdp-env.sh");
+    expect(config.build).toBe("make");
+    expect(config.binaries).toEqual(["build/a_test", "build/b_test"]);
+    expect(config.timeoutSeconds).toBe(5);
+  });
+
+  it("names the missing field when there is no target host", () => {
+    expect(() => parseConfig(JSON.stringify({ binaries: ["t"] }))).toThrow(
+      'qnx-tests.json has no "target.host": add the address of the QNX target, for example "127.0.0.1"'
+    );
+  });
+
+  it("names the missing field when there are no test binaries", () => {
+    expect(() => parseConfig(JSON.stringify({ target: { host: "h" }, binaries: [] }))).toThrow(
+      'qnx-tests.json has no "binaries": list the GoogleTest programs to run, for example ["build/my_test"]'
+    );
+  });
+
+  it("refuses a remote folder that is not an absolute path", () => {
+    expect(() => parseConfig(JSON.stringify({ ...minimal, remoteDir: "tests" }))).toThrow(
+      'qnx-tests.json "remoteDir" is not an absolute path: use a writable folder on the target, for example "/data/qnx-tests"'
+    );
+  });
+
+  it("says so when the file is not JSON", () => {
+    expect(() => parseConfig("{ target: ")).toThrow(/qnx-tests.json is not valid JSON/);
+  });
+});
