@@ -29,5 +29,27 @@
   },
   "bin": {
     "qnx-test": "./dist/cli.js"
-  }
+  },
+  "contributes": {
+    "commands": [
+      {
+        "command": "qnxTests.refresh",
+        "title": "QNX Tests: Build, Deploy and Reload Tests"
+      }
+    ]
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/WST2002/qnx-test-explorer.git"
+  },
+  "keywords": [
+    "qnx",
+    "qnx 8.0",
+    "googletest",
+    "gtest",
+    "test explorer",
+    "slog2",
+    "rtos",
+    "embedded"
+  ]
 }
