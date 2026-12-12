@@ -73,6 +73,17 @@ TEST_F(ThermostatServerTest, RejectsAnUnknownMessageType)
     EXPECT_EQ(ENOSYS, errno);
 }
 
+// Sends to a channel that nobody receives on, so the test thread stays SEND-blocked.
+// Disabled by default: run it on purpose to see what a hung test looks like.
+TEST(ThermostatHangTest, DISABLED_WaitsForAServerThatNeverReplies)
+{
+    int chid = ChannelCreate(0);
+    int coid = ConnectAttach(0, getpid(), chid, _NTO_SIDE_CHANNEL, 0);
+    thermostat_msg_t msg = {THERMOSTAT_MSG_READING, 18000};
+    thermostat_reply_t reply = {0};
+    EXPECT_EQ(0, MsgSend(coid, &msg, sizeof(msg), &reply, sizeof(reply)));
+}
+
 }  // namespace
 
 int main(int argc, char **argv)
