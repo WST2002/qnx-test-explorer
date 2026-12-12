@@ -137,11 +137,7 @@ async function runTests(controller: vscode.TestController, request: vscode.TestR
         await target.runner.deploy();
       }
       run.started(item);
-      const result = await target.runner.runTest(target.binary, target.testId, (chunk) => {
-        if (!chunk.includes("@@QTE:")) {
-          output(chunk, item);
-        }
-      });
+      const result = await target.runner.runTest(target.binary, target.testId, (chunk) => output(chunk, item));
       report(run, item, result, output);
     }
   } catch (error) {

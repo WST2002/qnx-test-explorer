@@ -70,3 +70,32 @@ export function parseRunOutput(output: string): RunOutput {
   run.slog2 = sections.slog2.join("\n").trim();
   return run;
 }
+
+/**
+ * For live display: takes the stream of the run command in chunks and returns only the
+ * complete lines the test itself printed, without the marker lines and the sections
+ * that follow the exit marker.
+ */
+export function createTestOutputFilter(): (chunk: string) => string {
+  let pending = "";
+  let finished = false;
+  return (chunk) => {
+    if (finished) {
+      return "";
+    }
+    pending += chunk;
+    const lines = pending.split("\n");
+    pending = lines.pop() ?? "";
+    let shown = "";
+    for (const line of lines) {
+      if (line.startsWith(`${MARK}exit:`)) {
+        finished = true;
+        break;
+      }
+      if (!line.startsWith(MARK)) {
+        shown += `${line}\n`;
+      }
+    }
+    return shown;
+  };
+}

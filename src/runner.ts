@@ -4,7 +4,7 @@ import { Config } from "./core/config.js";
 import { ListedSuite, parseGtestList } from "./core/gtestList.js";
 import { Failure, parseGtestResult } from "./core/gtestResult.js";
 import { PIDIN_FORMAT, ThreadState, parseThreads } from "./core/pidin.js";
-import { buildRunCommand, parseRunOutput, quote, readPid } from "./core/remote.js";
+import { buildRunCommand, createTestOutputFilter, parseRunOutput, quote, readPid } from "./core/remote.js";
 import { Slog2Line, parseSlog2 } from "./core/slog2.js";
 
 export type RunOutcome = "passed" | "failed" | "skipped" | "timedOut" | "crashed";
@@ -80,7 +80,7 @@ export class TargetRunner {
     }));
   }
 
-  /** Runs one test in its own process on the target. */
+  /** Runs one test in its own process on the target; onOutput gets what the test prints, as it prints it. */
   async runTest(binary: string, testId: string, onOutput: OutputListener = () => {}): Promise<TestRun> {
     const command = buildRunCommand({ remoteDir: this.config.remoteDir, binary: basename(binary), filter: testId });
     const started = Date.now();
@@ -98,9 +98,13 @@ export class TargetRunner {
       }
     }, this.config.timeoutSeconds * 1000);
 
+    const testOutput = createTestOutputFilter();
     const result = await this.ssh(command, (chunk) => {
       seen += chunk;
-      onOutput(chunk);
+      const shown = testOutput(chunk);
+      if (shown !== "") {
+        onOutput(shown);
+      }
     });
     clearTimeout(timer);
 

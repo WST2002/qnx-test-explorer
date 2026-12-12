@@ -24,7 +24,12 @@ try {
   assert.match(await summary.innerText(), /4\/5/, "four of the five enabled tests pass, the disabled hang test is left out");
 
   await command(page, "Test: Show Output");
-  await page.getByText("reading 20000 above limit 19000: heater off").first().waitFor({ timeout: 30_000 });
+  const results = page.locator(".part.panel .xterm-rows").first();
+  await results.waitFor({ timeout: 30_000 });
+  await page.waitForTimeout(1500);
+  const shown = await page.locator(".part.panel").innerText();
+  assert.match(shown, /slog2 lines of/, "the Test Results panel shows the slog2 lines of a test");
+  assert.doesNotMatch(shown, /@@QTE|"testsuites"/, "markers and the raw JSON report stay out of the output");
   await page.screenshot({ path: `${shots}/03-output-with-slog2.png` });
 
   console.log("e2e passed: tests found, run from the Test Explorer, slog2 lines shown");
