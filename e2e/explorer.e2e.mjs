@@ -32,7 +32,18 @@ try {
   assert.doesNotMatch(shown, /@@QTE|"testsuites"/, "markers and the raw JSON report stay out of the output");
   await page.screenshot({ path: `${shots}/03-output-with-slog2.png` });
 
-  console.log("e2e passed: tests found, run from the Test Explorer, slog2 lines shown");
+  const hung = explorer.locator(".monaco-list-row", { hasText: "DISABLED_WaitsForAServerThatNeverReplies" });
+  await hung.hover();
+  await hung.locator('.action-label[aria-label^="Run Test"]').click();
+  await hung.locator(".codicon-testing-error-icon").waitFor({ timeout: 60_000 });
+  await hung.click();
+  await page.waitForTimeout(2500);
+  await page.screenshot({ path: `${shots}/04-hung-test-threads.png` });
+  await page.getByText("its message to pid").first().waitFor({ timeout: 30_000 });
+  const peek = (await page.locator(".peekview-widget").first().innerText()).replaceAll("\u00a0", " ");
+  assert.match(peek, /thread 1: SEND-blocked, its message to pid \d+ was not received yet \(last kernel call msg_sendv\)/);
+
+  console.log("e2e passed: tests found, run from the Test Explorer, slog2 lines shown, hung test explained");
 } catch (error) {
   await page.screenshot({ path: `${shots}/failure.png` });
   throw error;

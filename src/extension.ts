@@ -75,10 +75,12 @@ async function projectItems(controller: vscode.TestController, configUri: vscode
     const suites: vscode.TestItem[] = [];
     for (const suite of await runner.list(binary)) {
       const suiteItem = controller.createTestItem(`${prefix}|${suite.name}`, suite.name);
+      suiteItem.sortText = sourceOrder(suites.length);
       suites.push(suiteItem);
       for (const test of suite.tests) {
         const uri = test.file === undefined ? undefined : vscode.Uri.file(test.file);
         const item = controller.createTestItem(`${prefix}|${test.id}`, test.name, uri);
+        item.sortText = sourceOrder(suiteItem.children.size);
         if (test.line !== undefined) {
           item.range = new vscode.Range(test.line - 1, 0, test.line - 1, 0);
         }
@@ -95,6 +97,11 @@ async function projectItems(controller: vscode.TestController, configUri: vscode
     }
   }
   return items;
+}
+
+/** Sort key that keeps suites and tests in the order GoogleTest lists them. */
+function sourceOrder(index: number): string {
+  return String(index).padStart(6, "0");
 }
 
 function leaves(item: vscode.TestItem, into: vscode.TestItem[]): void {
