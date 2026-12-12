@@ -1,0 +1,24 @@
+{
+  "name": "qnx-test-explorer",
+  "displayName": "QNX Test Explorer",
+  "description": "Run GoogleTest suites on a QNX 8.0 target from the VS Code Test Explorer, with the slog2 lines each test wrote.",
+  "version": "0.1.0",
+  "publisher": "wst2002",
+  "license": "MIT",
+  "engines": { "vscode": "^1.90.0" },
+  "categories": ["Testing"],
+  "main": "./dist/extension.js",
+  "activationEvents": ["workspaceContains:**/qnx-tests.json"],
+  "scripts": {
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit",
+    "build": "esbuild src/extension.ts --bundle --platform=node --format=cjs --external:vscode --outfile=dist/extension.js"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/vscode": "^1.90.0",
+    "esbuild": "^0.25.0",
+    "typescript": "^5.6.0",
+    "vitest": "^3.0.0"
+  }
+}
