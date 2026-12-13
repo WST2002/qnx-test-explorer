@@ -84,23 +84,25 @@ export class TargetRunner {
     let snapshot: Promise<ThreadState[]> | undefined;
     let seen = "";
 
-    const timer = setTimeout(() => {
-      const pid = readPid(seen);
-      if (pid !== undefined) {
-        snapshot = this.snapshotAndKill(pid);
-      }
-    }, this.config.timeoutSeconds * 1000);
-
+    // The timeout counts from the moment the test process exists on the target, so a slow
+    // SSH connection cannot use it up before the test has started.
+    let timer: NodeJS.Timeout | undefined;
     const testOutput = createTestOutputFilter();
     const result = await this.ssh(command, (chunk) => {
       seen += chunk;
+      const pid = timer === undefined ? readPid(seen) : undefined;
+      if (pid !== undefined) {
+        timer = setTimeout(() => {
+          snapshot = this.snapshotAndKill(pid).catch(() => []);
+        }, this.config.timeoutSeconds * 1000);
+      }
       const shown = testOutput(chunk);
       if (shown !== "") {
         onOutput(shown);
       }
     });
     clearTimeout(timer);
-    if (readPid(seen) === undefined) {
+    if (timer === undefined) {
       throw new Error(
         `Could not run ${testId} on ${this.destination()} port ${this.config.target.port}: ` +
           `check that the target is running and reachable over SSH. Output: ${result.output.trim()}`
