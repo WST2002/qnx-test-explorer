@@ -69,4 +69,13 @@ describe("loadConfig", () => {
     expect(() => parseConfig(withValue({ timeoutSeconds: "5" }))).toThrow(/"timeoutSeconds" must be a number of seconds above 0/);
     expect(() => parseConfig(withValue({ target: { host: "127.0.0.1", port: "2222" } }))).toThrow(/"target.port" must be a port number/);
   });
+
+  it("refuses settings that would be misread later", () => {
+    const withValue = (extra: object): string => JSON.stringify({ ...minimal, ...extra });
+    expect(() => parseConfig("null")).toThrow(/qnx-tests.json must be a JSON object/);
+    expect(() => parseConfig(withValue({ target: { host: "127.0.0.1", hostKeyChecking: "no" } }))).toThrow(/"target.hostKeyChecking" must be "accept-new" or "off"/);
+    expect(() => parseConfig(withValue({ target: { host: "127.0.0.1", user: 5 } }))).toThrow(/"target.user" must be a user name/);
+    expect(() => parseConfig(withValue({ libraries: "lib/libgtest.so" }))).toThrow(/"libraries" must be a list of paths/);
+    expect(() => parseConfig(withValue({ binaries: [5] }))).toThrow(/"binaries"/);
+  });
 });

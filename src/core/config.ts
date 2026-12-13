@@ -27,11 +27,14 @@ export const CONFIG_FILE = "qnx-tests.json";
 
 export function parseConfig(text: string): Config {
   const raw = readJson(text);
+  if (raw === null || typeof raw !== "object" || Array.isArray(raw)) {
+    throw new Error(`${CONFIG_FILE} must be a JSON object with "target" and "binaries", for example {"target": {"host": "127.0.0.1"}, "binaries": ["build/my_test"]}`);
+  }
   const host = raw.target?.host;
   if (typeof host !== "string" || host === "") {
     throw new Error(`${CONFIG_FILE} has no "target.host": add the address of the QNX target, for example "127.0.0.1"`);
   }
-  if (!Array.isArray(raw.binaries) || raw.binaries.length === 0) {
+  if (!Array.isArray(raw.binaries) || raw.binaries.length === 0 || !raw.binaries.every((b) => typeof b === "string")) {
     throw new Error(`${CONFIG_FILE} has no "binaries": list the GoogleTest programs to run, for example ["build/my_test"]`);
   }
   const remoteDir = raw.remoteDir ?? "/data/qnx-tests";
@@ -44,6 +47,18 @@ export function parseConfig(text: string): Config {
   if (!Number.isInteger(port) || port < 1 || port > 65535) {
     throw new Error(`${CONFIG_FILE} "target.port" must be a port number: use the SSH port of the target, for example 22`);
   }
+  const user = raw.target?.user ?? "root";
+  if (typeof user !== "string" || user === "") {
+    throw new Error(`${CONFIG_FILE} "target.user" must be a user name on the target, for example "root"`);
+  }
+  const hostKeyChecking = raw.target?.hostKeyChecking ?? "accept-new";
+  if (hostKeyChecking !== "accept-new" && hostKeyChecking !== "off") {
+    throw new Error(`${CONFIG_FILE} "target.hostKeyChecking" must be "accept-new" or "off"`);
+  }
+  const libraries = raw.libraries ?? [];
+  if (!Array.isArray(libraries) || !libraries.every((l) => typeof l === "string")) {
+    throw new Error(`${CONFIG_FILE} "libraries" must be a list of paths, for example ["$QNX_TARGET/x86_64/usr/lib/libgtest.so.1.11.0"]`);
+  }
   const timeoutSeconds = raw.timeoutSeconds ?? 30;
   if (typeof timeoutSeconds !== "number" || !(timeoutSeconds > 0)) {
     throw new Error(`${CONFIG_FILE} "timeoutSeconds" must be a number of seconds above 0, for example 30`);
@@ -52,13 +67,13 @@ export function parseConfig(text: string): Config {
     target: {
       host,
       port,
-      user: raw.target?.user ?? "root",
-      hostKeyChecking: raw.target?.hostKeyChecking ?? "accept-new"
+      user,
+      hostKeyChecking
     },
     ...(raw.sdpEnv === undefined ? {} : { sdpEnv: raw.sdpEnv }),
     ...(raw.build === undefined ? {} : { build: raw.build }),
     binaries: raw.binaries,
-    libraries: raw.libraries ?? [],
+    libraries,
     remoteDir,
     timeoutSeconds
   };
