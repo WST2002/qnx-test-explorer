@@ -63,7 +63,7 @@ The exit code is 1 when a test failed, hung or crashed. `list` prints the tests 
 | QNX version | QNX SDP 8.0 (QNX OS 8.0.0) with the package `com.qnx.qnx800.osr.googletest` |
 | Target | QNX 8.0 x86_64 image from `mkqnximage`, running in QEMU, reached over SSH |
 | Toolchain | `qcc` / `q++` 12.2.0 from the SDP, `-Vgcc_ntox86_64` and `-Vgcc_ntox86_64_cxx` |
-| Host | Ubuntu 22.04, or Windows 11 with WSL2 (Ubuntu 22.04), with `ssh`, `scp`, `make`, `qemu-system-x86_64`, Node.js 20+ |
+| Host | Ubuntu 22.04, or Windows 11 with WSL2 (Ubuntu 22.04), with `ssh`, `scp`, `make`, `qemu-system-x86_64`, Node.js 20+ (`sudo apt install openssh-client make qemu-system-x86`; Node.js 20 from nodejs.org or nvm, as Ubuntu 22.04's own package is older) |
 | Editor | VS Code 1.90 or newer (in a WSL window on Windows) |
 
 ## Try it with the sample
@@ -173,6 +173,8 @@ npm test                 # unit tests
 QTE_TARGET=1 npm test    # also the tests that need the QNX target on port 2222
 npm run e2e              # a real VS Code with the extension, driven against the target (needs xvfb-run)
 ```
+
+The target tests and the end-to-end check expect the sample as it is in the repository, with its bug. If you fixed it while following the codelab, run `git checkout sample/src/thermostat.c` first.
 
 The end-to-end check starts VS Code, opens the sample, waits for the tests to appear, runs them from the Test Explorer, and checks the result counts, the slog2 lines in the Test Results panel and the thread states of the hung test.
 
