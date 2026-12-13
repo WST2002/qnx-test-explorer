@@ -42,6 +42,18 @@ describe("describeThread", () => {
     );
   });
 
+  it("names what a thread in any other blocked state waits on, as pidin reports it", () => {
+    expect(describeThread({ tid: 2, name: "worker", state: "CONDVAR", blockedOn: "(0x80473c8)", kernelCall: "sync_condvar_wait" })).toBe(
+      "thread 2 (worker): CONDVAR-blocked on (0x80473c8) (last kernel call sync_condvar_wait)"
+    );
+  });
+
+  it("keeps the last kernel call of a thread that is not blocked on anything", () => {
+    expect(describeThread({ tid: 5, name: "5", state: "NANOSLEEP", blockedOn: "", kernelCall: "clock_nanosleep" })).toBe(
+      "thread 5: NANOSLEEP (last kernel call clock_nanosleep)"
+    );
+  });
+
   it("names the state of any other thread", () => {
     expect(describeThread({ tid: 3, name: "3", state: "RUNNING", blockedOn: "", kernelCall: "" })).toBe("thread 3: RUNNING");
   });

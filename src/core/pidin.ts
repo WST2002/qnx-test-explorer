@@ -22,12 +22,15 @@ export function parseThreads(text: string): ThreadState[] {
 
 export function describeThread(thread: ThreadState): string {
   const label = thread.name === String(thread.tid) ? `thread ${thread.tid}` : `thread ${thread.tid} (${thread.name})`;
-  const reason = reasonOf(thread);
-  if (reason === undefined) {
-    return `${label}: ${thread.state}`;
-  }
   const call = thread.kernelCall === "" ? "" : ` (last kernel call ${thread.kernelCall})`;
-  return `${label}: ${thread.state}-blocked, ${reason}${call}`;
+  const reason = reasonOf(thread);
+  if (reason !== undefined) {
+    return `${label}: ${thread.state}-blocked, ${reason}${call}`;
+  }
+  if (thread.blockedOn !== "") {
+    return `${label}: ${thread.state}-blocked on ${thread.blockedOn}${call}`;
+  }
+  return `${label}: ${thread.state}${call}`;
 }
 
 function reasonOf(thread: ThreadState): string | undefined {
