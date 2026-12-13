@@ -12,6 +12,12 @@
     "Testing"
   ],
   "main": "./dist/extension.js",
+  "capabilities": {
+    "untrustedWorkspaces": {
+      "supported": false,
+      "description": "The build command and the SDP script in qnx-tests.json are run in a shell."
+    }
+  },
   "activationEvents": [
     "workspaceContains:**/qnx-tests.json"
   ],
