@@ -32,8 +32,6 @@ export function activate(context: vscode.ExtensionContext): void {
   context.subscriptions.push(controller, watcher, vscode.commands.registerCommand("qnxTests.refresh", refresh));
 }
 
-export function deactivate(): void {}
-
 /**
  * Builds each project, copies it to its target and fills the tree with the tests found
  * there. A single project shows its suites at the top level; several projects get one
@@ -144,8 +142,12 @@ async function runTests(controller: vscode.TestController, request: vscode.TestR
         await target.runner.deploy();
       }
       run.started(item);
-      const result = await target.runner.runTest(target.binary, target.testId, (chunk) => output(chunk, item));
-      report(run, item, result, output);
+      try {
+        const result = await target.runner.runTest(target.binary, target.testId, (chunk) => output(chunk, item));
+        report(run, item, result, output);
+      } catch (error) {
+        run.errored(item, new vscode.TestMessage((error as Error).message));
+      }
     }
   } catch (error) {
     output(`${(error as Error).message}\n`);
