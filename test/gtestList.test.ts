@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseGtestList } from "../src/core/gtestList.js";
+import { parseGtestList, selectForRun } from "../src/core/gtestList.js";
 
 const listing = JSON.stringify({
   tests: 3,
@@ -44,5 +44,22 @@ describe("parseGtestList", () => {
 
   it("says what was wrong when the text is not a GoogleTest listing", () => {
     expect(() => parseGtestList("Segmentation fault")).toThrow(/GoogleTest listing/);
+  });
+});
+
+describe("selectForRun", () => {
+  const ids = ["A.Fast", "A.Slow", "B.DISABLED_Hangs"];
+
+  it("runs every enabled test when there is no filter", () => {
+    expect(selectForRun(ids, "")).toEqual(["A.Fast", "A.Slow"]);
+  });
+
+  it("runs the enabled tests whose name contains the filter", () => {
+    expect(selectForRun(ids, "Slow")).toEqual(["A.Slow"]);
+    expect(selectForRun(ids, "Hangs")).toEqual([]);
+  });
+
+  it("runs a disabled test only when the filter names it as disabled", () => {
+    expect(selectForRun(ids, "DISABLED_Hangs")).toEqual(["B.DISABLED_Hangs"]);
   });
 });

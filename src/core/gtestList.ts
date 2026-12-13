@@ -40,3 +40,11 @@ function readListing(text: string): RawListing {
     "The test program did not print a GoogleTest listing: check that it is a GoogleTest program that calls InitGoogleTest()"
   );
 }
+
+/**
+ * The test ids a command-line run takes: those whose id contains the filter. As in GoogleTest,
+ * a disabled test runs only when asked for by its disabled name, for example DISABLED_Hangs.
+ */
+export function selectForRun(ids: string[], filter: string): string[] {
+  return ids.filter((id) => id.includes(filter) && (!id.includes(".DISABLED_") || filter.includes("DISABLED_")));
+}
