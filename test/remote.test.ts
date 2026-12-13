@@ -53,20 +53,17 @@ describe("parseRunOutput", () => {
     ""
   ].join("\n");
 
-  it("splits the stream into pid, exit code, test output, result file and log lines", () => {
+  it("splits the stream into exit code, result file and log lines", () => {
     expect(parseRunOutput(output)).toEqual({
-      pid: 1409045,
       exitCode: 0,
-      testOutput: "[ RUN      ] A.B\n[       OK ] A.B (0 ms)",
       resultJson: '{"testsuites":[]}',
-      slog2: "Dec 12 13:14:56.827  thermostat.1409045  control*  4  SLOG2_WARNING  rejected",
-      complete: true
+      slog2: "Dec 12 13:14:56.827  thermostat.1409045  control*  4  SLOG2_WARNING  rejected"
     });
   });
 
   it("keeps what arrived when the run was cut off before the end", () => {
     const cut = parseRunOutput("@@QTE:pid:77\n[ RUN      ] A.B\n");
-    expect(cut).toEqual({ pid: 77, testOutput: "[ RUN      ] A.B", resultJson: "", slog2: "", complete: false });
+    expect(cut).toEqual({ resultJson: "", slog2: "" });
   });
 });
 

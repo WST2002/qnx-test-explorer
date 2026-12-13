@@ -5,12 +5,9 @@ export interface RunRequest {
 }
 
 export interface RunOutput {
-  pid?: number;
   exitCode?: number;
-  testOutput: string;
   resultJson: string;
   slog2: string;
-  complete: boolean;
 }
 
 const MARK = "@@QTE:";
@@ -60,7 +57,7 @@ export function readPid(partialOutput: string): number | undefined {
 
 export function parseRunOutput(output: string): RunOutput {
   const sections: Record<"test" | "result" | "slog2", string[]> = { test: [], result: [], slog2: [] };
-  const run: RunOutput = { testOutput: "", resultJson: "", slog2: "", complete: false };
+  const run: RunOutput = { resultJson: "", slog2: "" };
   let current: keyof typeof sections = "test";
   for (const line of output.split("\n")) {
     if (!line.startsWith(MARK)) {
@@ -68,17 +65,12 @@ export function parseRunOutput(output: string): RunOutput {
       continue;
     }
     const [name, value] = line.slice(MARK.length).split(":");
-    if (name === "pid") {
-      run.pid = Number(value);
-    } else if (name === "exit") {
+    if (name === "exit") {
       run.exitCode = Number(value);
     } else if (name === "result" || name === "slog2") {
       current = name;
-    } else if (name === "end") {
-      run.complete = true;
     }
   }
-  run.testOutput = sections.test.join("\n").trim();
   run.resultJson = sections.result.join("\n").trim();
   run.slog2 = sections.slog2.join("\n").trim();
   return run;
