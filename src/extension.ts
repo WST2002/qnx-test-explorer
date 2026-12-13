@@ -122,8 +122,9 @@ async function runTests(controller: vscode.TestController, request: vscode.TestR
     } else {
       request.include.forEach((item) => leaves(item, queue));
     }
+    // As in GoogleTest, a disabled test runs only when it is run on its own, not with its suite or project.
     const wanted = queue.filter(
-      (item) => request.exclude?.includes(item) !== true && (request.include !== undefined || !item.label.startsWith("DISABLED_"))
+      (item) => request.exclude?.includes(item) !== true && (request.include?.includes(item) === true || !item.label.startsWith("DISABLED_"))
     );
 
     const rebuilt = new Set<TargetRunner>();
