@@ -1,12 +1,12 @@
 # QNX Test Explorer
 
-Run the GoogleTest suites of a QNX 8.0 project **on the target**, from the VS Code Test Explorer. Each test shows the slog2 lines it wrote, and a hung test shows what every one of its threads was blocked on.
+Run the GoogleTest suites of a QNX 8.0 project **on the target**, from the VS Code Test Explorer. Each test shows the slog2 lines it wrote, and a hung test shows the state of each of its threads and what it is blocked on.
 
 ![A failed test in VS Code, at its line, with the GoogleTest message and the two slog2 lines this test wrote on the QNX target](media/failure-with-slog2.png)
 
 ## The problem
 
-QNX SDP 8.0 ships GoogleTest, but a test for QNX code only means something when it runs on QNX: message passing, pulses, resource managers and slog2 do not exist on the host. So today a developer who works in VS Code does this for every change:
+QNX SDP 8.0 offers GoogleTest as an SDP package, but a test for QNX code only means something when it runs on QNX: message passing, pulses, resource managers and slog2 do not exist on the host. So today a developer who works in VS Code does this for every change:
 
 1. cross-build the test program,
 2. copy it and its libraries to the target,
@@ -54,7 +54,7 @@ FAIL  ThermostatTest.HeaterStaysOnInsideBand (0 ms)
 5 tests: 4 passed, 1 failed, 0 hung, 0 crashed, 0 skipped
 ```
 
-The exit code is 1 when a test failed, hung or crashed. `list` prints the tests found on the target, and `run --filter <text>` runs only the tests whose name contains the text.
+The exit code is 1 when a test failed, hung or crashed. `list` prints the tests found on the target, and `run --filter <text>` runs only the enabled tests whose name contains the text; a disabled test runs only when the filter names it, for example `--filter DISABLED_Waits`.
 
 ## Requirements
 
@@ -70,7 +70,16 @@ The exit code is 1 when a test failed, hung or crashed. `list` prints the tests 
 
 The `sample/` folder is a small thermostat controller for QNX: control logic that logs to slog2 and a server that takes readings over native message passing. It has five tests, one of which fails because of a real bug in the hysteresis, and one disabled test that hangs on purpose.
 
-**1. Get the code and build the tool**
+**1. Add GoogleTest to the SDP**
+
+The steps assume the SDP is installed in `~/qnx800` (if it is elsewhere, change `sdpEnv` in `sample/qnx-tests.json`). Install the package `com.qnx.qnx800.osr.googletest` with the QNX Software Center, then check it:
+
+```
+source ~/qnx800/qnxsdp-env.sh
+ls $QNX_TARGET/x86_64/usr/lib/libgtest.so.1.11.0
+```
+
+**2. Get the code and build the tool**
 
 ```
 git clone https://github.com/WST2002/qnx-test-explorer.git ~/qnx-test-explorer
@@ -79,22 +88,26 @@ npm install
 npm run build
 ```
 
-**2. Build a QNX 8.0 image and start it in QEMU**
+**3. Build a QNX 8.0 image and start it in QEMU**
 
 The image takes your public SSH key, so the tool can log in without a password. If you have no key yet, make one first with `ssh-keygen -t ed25519`.
 
 ```
 source ~/qnx800/qnxsdp-env.sh
-mkdir ~/qnx-target
+mkdir -p ~/qnx-target
 cd ~/qnx-target
 mkqnximage --type=qemu --arch=x86_64 --ssh-ident=$HOME/.ssh/id_ed25519.pub
 cd ~/qnx-test-explorer
 scripts/run-target.sh ~/qnx-target
 ```
 
-`run-target.sh` starts QEMU with user-mode networking and forwards the target's SSH port to `127.0.0.1:2222`. It needs no bridge and no `sudo`. Check it with `ssh -p 2222 root@127.0.0.1 uname -a`.
+`run-target.sh` starts QEMU with user-mode networking and forwards the target's SSH port to `127.0.0.1:2222`. It needs no bridge and no `sudo`. The target takes a few seconds to boot; wait until this answers with `QNX qnxtarget 8.0.0`:
 
-**3. Run the tests from the command line**
+```
+ssh -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1 uname -a
+```
+
+**4. Run the tests from the command line**
 
 ```
 cd sample
@@ -103,7 +116,7 @@ node ../dist/cli.js run
 
 Four tests pass and `ThermostatTest.HeaterStaysOnInsideBand` fails, with the slog2 lines of each test.
 
-**4. Run them in VS Code**
+**5. Run them in VS Code**
 
 Open the `qnx-test-explorer` folder in VS Code and press F5. A second window opens with the `sample` folder. Open the Testing view there and run everything, then run `DISABLED_WaitsForAServerThatNeverReplies` on its own to see a hung test explained.
 
@@ -166,7 +179,7 @@ The end-to-end check starts VS Code, opens the sample, waits for the tests to ap
 ## How it works
 
 ```
-VS Code Test Explorer / qnx-test CLI
+VS Code Test Explorer / command line (dist/cli.js)
         │  build (qcc, q++)          on the host
         │  scp program + libraries   to a staging folder, then renamed into place
         ▼
