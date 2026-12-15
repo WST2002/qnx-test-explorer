@@ -167,7 +167,7 @@ For reviewers, these are the QNX-specific parts:
 | Cross-build with `qcc`/`q++` for `gcc_ntox86_64`, GoogleTest from the SDP, slog2 | `sample/Makefile` |
 | Native message passing server and client (`ChannelCreate`, `ConnectAttach`, `MsgSend`, `MsgReceive`, `MsgReply`, `MsgError`, pulses) and `slog2_register` | `sample/src/thermostat.c`, `sample/test/thermostat_test.cpp` |
 | QEMU start for a `mkqnximage` image without a bridge | `scripts/run-target.sh` |
-| Tests that run against a real QNX 8.0 target | `test/integration/target.test.ts`, `e2e/explorer.e2e.mjs` |
+| Tests that run against a running QNX 8.0 target (QEMU) | `test/integration/target.test.ts`, `e2e/explorer.e2e.mjs` |
 
 ## Tests
 
