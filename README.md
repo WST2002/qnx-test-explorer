@@ -6,7 +6,7 @@ Run the GoogleTest suites of a QNX 8.0 project **on the target**, from the VS Co
 
 ## The problem
 
-QNX SDP 8.0 offers GoogleTest as an SDP package, but a test for QNX code only means something when it runs on QNX: message passing, pulses, resource managers and slog2 do not exist on the host. So today a developer who works in VS Code does this for every change:
+QNX SDP 8.0 offers GoogleTest as an SDP package, but a test for code that uses message passing, pulses or slog2 only means something when it runs on QNX: message passing, pulses, resource managers and slog2 do not exist on the host. So today a developer who works in VS Code does this for every change:
 
 1. cross-build the test program,
 2. copy it and its libraries to the target,
@@ -69,6 +69,8 @@ The exit code is 1 when a test failed, hung or crashed. `list` prints the tests 
 ## Try it with the sample
 
 The `sample/` folder is a small thermostat controller for QNX: control logic that logs to slog2 and a server that takes readings over native message passing. It has five tests, one of which fails because of a real bug in the hysteresis, and one disabled test that hangs on purpose.
+
+A step-by-step codelab walks through the same path, first by hand and then in VS Code: [Unit-test QNX 8.0 code with GoogleTest on a QEMU target, from VS Code](https://github.com/WST2002/codelabs/blob/add-googletest-codelab/markdown/googletest-on-qnx-with-vscode/googletest-on-qnx-with-vscode.md) (submitted to the QNX codelabs as [qnx/codelabs#159](https://github.com/qnx/codelabs/pull/159)).
 
 **1. Add GoogleTest to the SDP**
 
@@ -159,7 +161,7 @@ For reviewers, these are the QNX-specific parts:
 | What | Where |
 |---|---|
 | One process per test, slog2 lines read per process with `slog2info -S -l /dev/shmem/slogger2/<set>.<pid>` | `buildRunCommand` in `src/core/remote.ts`, parsed by `src/core/slog2.ts` |
-| Thread states of a hung test from the process manager (`pidin -p <pid> -F "%b\|%h\|%J\|%B\|%K"`), explained per state | `snapshotAndKill` in `src/runner.ts`, `src/core/pidin.ts` |
+| Thread states of a hung test from the process manager (`pidin -p <pid> -F "%b\|%h\|%J\|%B\|%K"`), with what each thread is blocked on and its last kernel call | `snapshotAndKill` in `src/runner.ts`, `src/core/pidin.ts` |
 | Deploy that works while the old program is still loaded (QNX answers "Resource busy" to an overwrite) | `deploy` in `src/runner.ts` |
 | Cross-build with `qcc`/`q++` for `gcc_ntox86_64`, GoogleTest from the SDP, slog2 | `sample/Makefile` |
 | Native message passing server and client (`ChannelCreate`, `ConnectAttach`, `MsgSend`, `MsgReceive`, `MsgReply`, `MsgError`, pulses) and `slog2_register` | `sample/src/thermostat.c`, `sample/test/thermostat_test.cpp` |
