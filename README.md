@@ -104,7 +104,7 @@ cd ~/qnx-test-explorer
 scripts/run-target.sh ~/qnx-target
 ```
 
-`run-target.sh` starts QEMU with user-mode networking and forwards the target's SSH port to `127.0.0.1:2222`. It needs no bridge and no `sudo`. The target takes a few seconds to boot; wait until this answers with `QNX qnxtarget 8.0.0`:
+`run-target.sh` starts QEMU with user-mode networking and forwards the target's SSH port to `127.0.0.1:2222`. It needs no bridge and no `sudo`. The target takes a few seconds to boot; wait until this answers with a line that starts with `QNX noname 8.0.0` (`noname` is the default host name of a `mkqnximage` image):
 
 ```
 ssh -p 2222 -o StrictHostKeyChecking=no -o UserKnownHostsFile=/dev/null root@127.0.0.1 uname -a
