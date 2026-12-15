@@ -6,7 +6,7 @@ Run the GoogleTest suites of a QNX 8.0 project **on the target**, from the VS Co
 
 ## The problem
 
-QNX SDP 8.0 offers GoogleTest as an SDP package, but a test for code that uses message passing, pulses or slog2 only means something when it runs on QNX: message passing, pulses, resource managers and slog2 do not exist on the host. So today a developer who works in VS Code does this for every change:
+QNX SDP 8.0 offers GoogleTest as an SDP package, but a test for code that uses message passing, pulses or slog2 only means something when it runs on QNX, because none of these exist on the host. So today a developer who works in VS Code does this for every change:
 
 1. cross-build the test program,
 2. copy it and its libraries to the target,
@@ -36,6 +36,7 @@ The same engine is available as a command-line tool for CI:
 ```
 $ cd sample
 $ node ../dist/cli.js run
+...
 PASS  ThermostatTest.HeaterTurnsOnBelowLowLimit (0 ms)
   slog2 lines of this test:
     13:20:10.894 thermostat/control INFO     reading 18500 below low limit 19000: heater on
@@ -63,7 +64,7 @@ The exit code is 1 when a test failed, hung or crashed. `list` prints the tests 
 | QNX version | QNX SDP 8.0 (QNX OS 8.0.0) with the package `com.qnx.qnx800.osr.googletest` |
 | Target | QNX 8.0 x86_64 image from `mkqnximage`, running in QEMU, reached over SSH |
 | Toolchain | `qcc` / `q++` 12.2.0 from the SDP, `-Vgcc_ntox86_64` and `-Vgcc_ntox86_64_cxx` |
-| Host | Ubuntu 22.04, or Windows 11 with WSL2 (Ubuntu 22.04), with `ssh`, `scp`, `make`, `qemu-system-x86_64`, Node.js 20+ (`sudo apt install openssh-client make qemu-system-x86`; Node.js 20 from nodejs.org or nvm, as Ubuntu 22.04's own package is older) |
+| Host | Ubuntu 22.04, or Windows 11 with WSL2 (Ubuntu 22.04), with `git`, `ssh`, `scp`, `make`, `qemu-system-x86_64`, Node.js 20+ (`sudo apt install git openssh-client make qemu-system-x86`; Node.js 20 from nodejs.org or nvm, as Ubuntu 22.04's own package is older) |
 | Editor | VS Code 1.90 or newer (in a WSL window on Windows) |
 
 ## Try it with the sample
@@ -92,7 +93,7 @@ npm run build
 
 **3. Build a QNX 8.0 image and start it in QEMU**
 
-The image takes your public SSH key, so the tool can log in without a password. If you have no key yet, make one first with `ssh-keygen -t ed25519`.
+The image takes your public SSH key, so the tool can log in without a password. If you have no key yet, make one first, without a passphrase, because the tool logs in non-interactively: `mkdir -p ~/.ssh && ssh-keygen -q -t ed25519 -N '' -f ~/.ssh/id_ed25519`.
 
 ```
 source ~/qnx800/qnxsdp-env.sh
@@ -122,7 +123,7 @@ Four tests pass and `ThermostatTest.HeaterStaysOnInsideBand` fails, with the slo
 
 Open the `qnx-test-explorer` folder in VS Code and press F5. A second window opens with the `sample` folder. Open the Testing view there and run everything, then run `DISABLED_WaitsForAServerThatNeverReplies` on its own to see a hung test explained.
 
-To install the extension instead, package it with `npx @vscode/vsce package` and choose "Install from VSIX" in the Extensions view.
+To install the extension instead, download `qnx-test-explorer-0.1.0.vsix` from the [Releases page](https://github.com/WST2002/qnx-test-explorer/releases) (or package it yourself with `npx @vscode/vsce package`) and choose "Install from VSIX" in the Extensions view.
 
 ## Use it in your own project
 
@@ -196,6 +197,6 @@ QNX 8.0 target (SSH)
 
 ## License
 
-MIT
+MIT. An independent open-source project, not an official QNX product.
 
 Made by **Wageesha Tripathi** · [LinkedIn](https://www.linkedin.com/in/wst2002/) · [Email](mailto:tripathiwageesha2002@gmail.com) · [GitHub](https://github.com/WST2002)
