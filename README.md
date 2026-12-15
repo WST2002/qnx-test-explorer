@@ -68,7 +68,7 @@ The exit code is 1 when a test failed, hung or crashed. `list` prints the tests 
 
 ## Try it with the sample
 
-The `sample/` folder is a small thermostat controller for QNX: control logic that logs to slog2 and a server that takes readings over native message passing. It has five tests, one of which fails because of a real bug in the hysteresis, and one disabled test that hangs on purpose.
+The `sample/` folder is a small thermostat controller for QNX: control logic that logs to slog2 and a server that takes readings over native message passing. It has five tests, one of which fails because of a bug planted in the hysteresis, and one disabled test that hangs on purpose.
 
 A step-by-step codelab walks through the same path, first by hand and then in VS Code: [Unit-test QNX 8.0 code with GoogleTest on a QEMU target, from VS Code](https://github.com/WST2002/codelabs/blob/add-googletest-codelab/markdown/googletest-on-qnx-with-vscode/googletest-on-qnx-with-vscode.md) (submitted to the QNX codelabs as [qnx/codelabs#159](https://github.com/qnx/codelabs/pull/159)).
 
